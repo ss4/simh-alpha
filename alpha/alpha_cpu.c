@@ -1007,6 +1007,12 @@ while (reason == 0) {
 
     case OP_BLT:                                        /* BLT */
         if (R[ra] & Q_SIGN) {                           /* R<63> == 1? */
+             static const uint32 vms73_idle_prefix[] = {
+                0xa22e2900, 0xf620021d, 0xa2ee1700, 0x46e50011
+                };
+            if (ir == 0xf63fff89 && sim_idle_enab &&
+                mikasa_vms_idle_branch (inst_pc, vms73_idle_prefix, sizeof (vms73_idle_prefix)))
+                mikasa_idle (TRUE);
             PCQ_ENTRY;
             dsp = I_GETBDSP (ir);
             PC = (PC + (SEXT_BDSP (dsp) << 2)) & M64;
@@ -1031,8 +1037,7 @@ while (reason == 0) {
 
     case OP_BNE:                                        /* BNE */
         if (R[ra] != 0) {                               /* R != 0? */
-            if (ir == 0xf63fff8a && sim_idle_enab &&
-                mikasa_vms_idle_branch (inst_pc, vms73_idle_prefix, sizeof (vms73_idle_prefix)))
+             if (ir == 0xf63fff89 && sim_idle_enab && !pal_mode && itlb_cm == MODE_K)
                 mikasa_idle (TRUE);
             PCQ_ENTRY;
             dsp = I_GETBDSP (ir);
@@ -1062,7 +1067,7 @@ while (reason == 0) {
         rc = I_GETRC (ir);                              /* get rc */
         if (ir & I_ILIT) rbv = I_GETLIT8 (ir);          /* literal? rbv = lit */
         else rbv = R[rb];                               /* no, rbv = R[rb] */
-        fnc = I_GETIFNC (ir);                           /* get function */                              
+        fnc = I_GETIFNC (ir);                           /* get function */
         switch (fnc) {                                  /* case on function */
 
         case 0x00:                                      /* ADDL */
@@ -1177,7 +1182,7 @@ while (reason == 0) {
         rc = I_GETRC (ir);                              /* get rc */
         if (ir & I_ILIT) rbv = I_GETLIT8 (ir);          /* literal? rbv = lit */
         else rbv = R[rb];                               /* no, rbv = R[rb] */
-        fnc = I_GETIFNC (ir);                           /* get function */                              
+        fnc = I_GETIFNC (ir);                           /* get function */
         switch (fnc) {                                  /* case on function */
 
         case 0x00:                                      /* AND */
@@ -1266,7 +1271,7 @@ while (reason == 0) {
         rc = I_GETRC (ir);                              /* get rc */
         if (ir & I_ILIT) rbv = I_GETLIT8 (ir);          /* literal? rbv = lit */
         else rbv = R[rb];                               /* no, rbv = R[rb] */
-        fnc = I_GETIFNC (ir);                           /* get function */                              
+        fnc = I_GETIFNC (ir);                           /* get function */
         switch (fnc) {                                  /* case on function */
 
         case 0x02:                                      /* MSKBL */
@@ -1413,7 +1418,7 @@ while (reason == 0) {
         rc = I_GETRC (ir);                              /* get rc */
         if (ir & I_ILIT) rbv = I_GETLIT8 (ir);          /* literal? rbv = lit */
         else rbv = R[rb];                               /* no, rbv = R[rb] */
-        fnc = I_GETIFNC (ir);                           /* get function */                              
+        fnc = I_GETIFNC (ir);                           /* get function */
         switch (fnc) {                                  /* case on function */
 
         case 0x00:                                      /* MULL */
@@ -1645,7 +1650,7 @@ while (reason == 0) {
         rc = I_GETRC (ir);                              /* get rc */
         if (ir & I_ILIT) rbv = I_GETLIT8 (ir);          /* literal? rbv = lit */
         else rbv = R[rb];                               /* no, rbv = R[rb] */
-        fnc = I_GETIFNC (ir);                           /* get function */      
+        fnc = I_GETIFNC (ir);                           /* get function */
         switch (fnc) {                                  /* case on function */
 
         case 0x00:                                      /* SEXTB */
