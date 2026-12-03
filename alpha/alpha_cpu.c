@@ -476,10 +476,19 @@ static const uint32 vms62_idle_prefix[] = {
     0xa2ee1750, 0x47ff0419, 0x46e50011, 0xe6200031,
     0xa74d0048, 0xa76d0050, 0x6b5a4000
     };
-static const uint32 vms73_idle_prefix[] = {
+static const uint32 vms73_idle_prefix_8a[] = {
     0x40190059, 0xa3190000, 0xf7000203, 0xa22e2900,
     0xf2200205, 0xa2ee1700, 0x46e50011
     };
+/* V7.3 images with the same final BNE can test the first flag with
+   opposite branch conditions. Match each complete instruction sequence. */
+static const uint32 vms73_idle_prefix_89_beq[] = {
+    0xa22e2900, 0xe620021d, 0xa2ee1700, 0x46e50011
+    };
+static const uint32 vms73_idle_prefix_89_bne[] = {
+    0xa2ee1700, 0x46e50011
+    };
+
 
 /* Inspect only the already fetched kernel page, regardless of load address. */
 static t_bool mikasa_vms_idle_branch (t_uint64 pc, const uint32 *prefix, size_t bytes)
@@ -1007,12 +1016,6 @@ while (reason == 0) {
 
     case OP_BLT:                                        /* BLT */
         if (R[ra] & Q_SIGN) {                           /* R<63> == 1? */
-             static const uint32 vms73_idle_prefix[] = {
-                0xa22e2900, 0xf620021d, 0xa2ee1700, 0x46e50011
-                };
-            if (ir == 0xf63fff89 && sim_idle_enab &&
-                mikasa_vms_idle_branch (inst_pc, vms73_idle_prefix, sizeof (vms73_idle_prefix)))
-                mikasa_idle (TRUE);
             PCQ_ENTRY;
             dsp = I_GETBDSP (ir);
             PC = (PC + (SEXT_BDSP (dsp) << 2)) & M64;
@@ -1037,7 +1040,14 @@ while (reason == 0) {
 
     case OP_BNE:                                        /* BNE */
         if (R[ra] != 0) {                               /* R != 0? */
-             if (ir == 0xf63fff89 && sim_idle_enab && !pal_mode && itlb_cm == MODE_K)
+            if (sim_idle_enab &&
+                ((ir == 0xf63fff8a && mikasa_vms_idle_branch (inst_pc,
+                    vms73_idle_prefix_8a, sizeof (vms73_idle_prefix_8a))) ||
+                 (ir == 0xf63fff89 &&
+                  (mikasa_vms_idle_branch (inst_pc, vms73_idle_prefix_89_beq,
+                                           sizeof (vms73_idle_prefix_89_beq)) ||
+                   mikasa_vms_idle_branch (inst_pc, vms73_idle_prefix_89_bne,
+                                           sizeof (vms73_idle_prefix_89_bne))))))
                 mikasa_idle (TRUE);
             PCQ_ENTRY;
             dsp = I_GETBDSP (ir);
@@ -1067,7 +1077,7 @@ while (reason == 0) {
         rc = I_GETRC (ir);                              /* get rc */
         if (ir & I_ILIT) rbv = I_GETLIT8 (ir);          /* literal? rbv = lit */
         else rbv = R[rb];                               /* no, rbv = R[rb] */
-        fnc = I_GETIFNC (ir);                           /* get function */
+        fnc = I_GETIFNC (ir);                           /* get function */                              
         switch (fnc) {                                  /* case on function */
 
         case 0x00:                                      /* ADDL */
@@ -1182,7 +1192,7 @@ while (reason == 0) {
         rc = I_GETRC (ir);                              /* get rc */
         if (ir & I_ILIT) rbv = I_GETLIT8 (ir);          /* literal? rbv = lit */
         else rbv = R[rb];                               /* no, rbv = R[rb] */
-        fnc = I_GETIFNC (ir);                           /* get function */
+        fnc = I_GETIFNC (ir);                           /* get function */                              
         switch (fnc) {                                  /* case on function */
 
         case 0x00:                                      /* AND */
@@ -1271,7 +1281,7 @@ while (reason == 0) {
         rc = I_GETRC (ir);                              /* get rc */
         if (ir & I_ILIT) rbv = I_GETLIT8 (ir);          /* literal? rbv = lit */
         else rbv = R[rb];                               /* no, rbv = R[rb] */
-        fnc = I_GETIFNC (ir);                           /* get function */
+        fnc = I_GETIFNC (ir);                           /* get function */                              
         switch (fnc) {                                  /* case on function */
 
         case 0x02:                                      /* MSKBL */
@@ -1418,7 +1428,7 @@ while (reason == 0) {
         rc = I_GETRC (ir);                              /* get rc */
         if (ir & I_ILIT) rbv = I_GETLIT8 (ir);          /* literal? rbv = lit */
         else rbv = R[rb];                               /* no, rbv = R[rb] */
-        fnc = I_GETIFNC (ir);                           /* get function */
+        fnc = I_GETIFNC (ir);                           /* get function */                              
         switch (fnc) {                                  /* case on function */
 
         case 0x00:                                      /* MULL */
@@ -1650,7 +1660,7 @@ while (reason == 0) {
         rc = I_GETRC (ir);                              /* get rc */
         if (ir & I_ILIT) rbv = I_GETLIT8 (ir);          /* literal? rbv = lit */
         else rbv = R[rb];                               /* no, rbv = R[rb] */
-        fnc = I_GETIFNC (ir);                           /* get function */
+        fnc = I_GETIFNC (ir);                           /* get function */      
         switch (fnc) {                                  /* case on function */
 
         case 0x00:                                      /* SEXTB */
